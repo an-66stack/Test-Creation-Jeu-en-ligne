@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171c19">
+  <meta name="description" content="Les Couronnes — un jeu de stratégie médiéval au tour par tour.">
+  <title>Les Couronnes — Chroniques du royaume</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e9e1d0;
+      --muted: #9c9b8b;
+      --gold: #d3ad67;
+      --bg: #171c19;
+      --panel: #202722;
+      --line: #39433a;
+      --red: #c96155;
+      --blue: #638bb5;
+      --green: #83a66d;
+      --paper: #d8caa7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 50% -20%, #344035 0, var(--bg) 62%);
+      font: 15px/1.5 Georgia, "Times New Roman", serif;
+    }
+    button { font: inherit; }
+    .shell { max-width: 1440px; margin: auto; padding: 22px clamp(14px, 3vw, 40px) 36px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 18px; border-bottom: 1px solid #66573b; padding-bottom: 16px; margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 15px; }
+    .crest { color: var(--gold); font-size: 31px; line-height: 1; }
+    h1 { margin: 0; font-size: clamp(24px, 4vw, 37px); font-weight: 500; letter-spacing: .07em; }
+    .subtitle { color: var(--muted); font: 11px/1.3 system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .year { color: var(--gold); font-size: 14px; letter-spacing: .09em; }
+    .button {
+      border: 1px solid #826b42; border-radius: 4px; background: #302b20; color: #f0dfb8;
+      cursor: pointer; padding: 9px 14px; transition: background .15s, transform .15s;
+    }
+    .button:hover { background: #433923; }
+    .button:active { transform: translateY(1px); }
+    .button:focus-visible, .territory:focus-visible { outline: 3px solid #f3d37e; outline-offset: 3px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 315px; gap: 20px; align-items: start; }
+    .board, .card {
+      border: 1px solid var(--line); border-radius: 6px;
+      background: linear-gradient(145deg, #242c26, #1d241f 76%);
+      box-shadow: 0 16px 38px #0004;
+    }
+    .board { overflow: hidden; }
+    .board-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 19px; border-bottom: 1px solid var(--line);
+    }
+    .phase { color: var(--gold); font-size: 17px; }
+    .hint { color: var(--muted); font: 12px/1.4 system-ui, sans-serif; text-align: right; }
+    .map-wrap { position: relative; background: #172722; }
+    #map { display: block; width: 100%; height: auto; min-height: 360px; }
+    .sea { fill: #172722; }
+    .land { fill: #344337; stroke: #718067; stroke-width: 3; }
+    .land-detail { fill: none; stroke: #8e926f; stroke-width: 2; opacity: .24; }
+    .map-label {
+      fill: #a9aa91; font: 12px Georgia, serif; text-anchor: middle; letter-spacing: 3px;
+      opacity: .75; pointer-events: none;
+    }
+    .route { stroke: #d0c293; stroke-width: 4; stroke-dasharray: 8 8; opacity: .42; }
+    .route.active { opacity: .85; stroke: #eed58e; }
+    .territory { cursor: pointer; }
+    .territory circle {
+      stroke: #e5d7b4; stroke-width: 3; transition: r .15s, filter .15s;
+      filter: drop-shadow(0 3px 4px #07100b);
+    }
+    .territory:hover circle, .territory.selected circle { r: 27px; filter: drop-shadow(0 0 8px #f8d780); }
+    .territory.target circle { stroke: #f6df92; stroke-width: 5; }
+    .territory text { fill: #fff3d3; font: bold 15px system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
+    .territory .name { fill: #e9e0ca; font: 12px Georgia, serif; paint-order: stroke; stroke: #17211b; stroke-width: 3px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 13px 18px; border-top: 1px solid var(--line); }
+    .legend-item { display: flex; align-items: center; gap: 7px; color: #c7c3b4; font: 12px system-ui, sans-serif; }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; }
+    aside { display: grid; gap: 14px; }
+    .card { padding: 16px; }
+    .card h2 {
+      margin: 0 0 12px; color: var(--gold); font-size: 14px; font-weight: 500;
+      letter-spacing: .13em; text-transform: uppercase;
+    }
+    .turn-title { font-size: 21px; }
+    .turn-sub { color: var(--muted); font: 12px/1.5 system-ui, sans-serif; }
+    .army-count { color: #f0dfb8; font-size: 31px; margin: 5px 0; }
+    .army-count small { color: var(--muted); font-size: 13px; }
+    .action { width: 100%; margin-top: 12px; font-weight: bold; }
+    .action:disabled { cursor: not-allowed; opacity: .45; }
+    .status-line { display: flex; justify-content: space-between; color: #c6c1b2; font: 13px system-ui, sans-serif; padding: 5px 0; }
+    .status-line strong { color: var(--ink); font-weight: 500; }
+    .log { display: grid; gap: 9px; max-height: 220px; overflow: auto; padding: 0; margin: 0; list-style: none; }
+    .log li { border-left: 2px solid #77623e; padding-left: 10px; color: #cbc6b8; font: 12px/1.45 system-ui, sans-serif; }
+    .log li:first-child { color: #f0deb2; }
+    .rules { color: #bdb9ac; font: 12px/1.55 system-ui, sans-serif; }
+    .rules p { margin: 0 0 8px; }
+    .rules p:last-child { margin-bottom: 0; }
+    .toast {
+      position: absolute; left: 50%; bottom: 18px; z-index: 3; transform: translate(-50%, 12px);
+      background: #151a16ed; border: 1px solid #8e7547; border-radius: 4px; padding: 9px 14px;
+      color: #f2dfb6; font: 13px system-ui, sans-serif; opacity: 0; transition: .2s; pointer-events: none;
+      text-align: center; max-width: calc(100% - 24px);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    dialog {
+      max-width: min(460px, calc(100% - 30px)); border: 1px solid #887449; border-radius: 8px;
+      background: #202722; color: var(--ink); padding: 26px; text-align: center; box-shadow: 0 22px 80px #000b;
+    }
+    dialog::backdrop { background: #050906c9; }
+    dialog h2 { color: var(--gold); font-size: 27px; font-weight: 500; }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      aside .rules-card { grid-column: 1 / -1; }
+      #map { min-height: 0; }
+    }
+    @media (max-width: 580px) {
+      .shell { padding: 14px 10px 24px; }
+      header { align-items: flex-start; }
+      .crest { font-size: 24px; }
+      .year { display: none; }
+      .button { padding: 8px 10px; }
+      .board-top { align-items: flex-start; padding: 12px; }
+      .phase { font-size: 15px; }
+      .hint { max-width: 52%; font-size: 11px; }
+      aside { grid-template-columns: 1fr; }
+      aside .rules-card { grid-column: auto; }
+      .card { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <span class="crest" aria-hidden="true">♜</span>
+        <div><h1>LES COURONNES</h1><div class="subtitle">Chroniques du royaume · Anno domini 1247</div></div>
+      </div>
+      <div class="header-right">
+        <div class="year" id="year">AN I</div>
+        <button class="button" id="newGame" type="button">Nouvelle partie</button>
+      </div>
+    </header>
+    <div class="layout">
+      <section class="board" aria-label="Carte du royaume">
+        <div class="board-top">
+          <div class="phase" id="phase">Préparation</div>
+          <div class="hint" id="hint">Les seigneurs rassemblent leurs bannières…</div>
+        </div>
+        <div class="map-wrap">
+          <svg id="map" viewBox="0 0 1000 620" role="group" aria-label="Carte interactive des douze territoires">
+            <rect class="sea" width="1000" height="620"/>
+            <path class="land" d="M92 93 Q136 50 209 70 L293 52 Q357 65 397 50 L497 73 Q561 42 633 71 L737 58 Q833 70 881 111 L918 190 Q948 250 915 316 L929 390 Q907 481 842 523 L749 548 Q665 576 593 548 L501 570 Q415 551 350 573 L250 545 Q170 554 122 505 L72 421 Q45 351 73 286 L52 203 Q52 137 92 93Z"/>
+            <path class="land-detail" d="M180 87 Q230 170 188 230 T211 368 T180 515 M370 70 Q330 177 390 253 T361 389 T414 551 M586 76 Q545 169 611 257 T575 380 T624 548 M790 88 Q735 177 809 250 T778 385 T831 507"/>
+            <text class="map-label" x="500" y="607">MER DES ANCIENS</text>
+            <g id="routes"></g><g id="territories"></g>
+          </svg>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+        <div class="legend" id="legend" aria-label="Légende des factions"></div>
+      </section>
+      <aside>
+        <section class="card">
+          <h2>Votre conseil</h2>
+          <div class="turn-title" id="turnTitle">—</div>
+          <div class="turn-sub" id="turnSub">Chargement du royaume…</div>
+          <div class="army-count"><span id="reinforcements">0</span> <small>renforts à placer</small></div>
+          <button class="button action" id="advance" type="button">Placer les renforts</button>
+        </section>
+        <section class="card">
+          <h2>État des royaumes</h2>
+          <div id="scoreboard"></div>
+        </section>
+        <section class="card">
+          <h2>Chronique du royaume</h2>
+          <ul class="log" id="log" aria-live="polite"></ul>
+        </section>
+        <section class="card rules-card">
+          <h2>Règles du jeu</h2>
+          <div class="rules">
+            <p><strong>Renforts :</strong> recevez au moins 3 hommes par tour, plus 2 par région entièrement contrôlée. Cliquez sur vos terres pour les répartir.</p>
+            <p><strong>Attaque :</strong> après vos renforts, cliquez une terre voisine ennemie. La plus grande armée augmente les chances de victoire. Chaque assaut coûte un soldat.</p>
+            <p><strong>Déplacement :</strong> cliquez une de vos terres, puis une terre alliée voisine pour déplacer des troupes. Terminez votre tour pour laisser agir les seigneurs rivaux.</p>
+            <p><strong>Victoire :</strong> unifier les douze territoires sous votre bannière.</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="result">
+    <div class="crest" id="resultCrest" aria-hidden="true">♜</div>
+    <h2 id="resultTitle">Le royaume est unifié</h2>
+    <p id="resultText"></p>
+    <button class="button" id="playAgain" type="button">Rejouer</button>
+  </dialog>
+  <script>
+    "use strict";
+    const FACTIONS = [
+      { id: "player", name: "Votre Couronne", color: "#c96155", crest: "♜", human: true },
+      { id: "north", name: "Maison du Loup", color: "#638bb5", crest: "♞", human: false },
+      { id: "south", name: "Maison du Cerf", color: "#83a66d", crest: "♛", human: false }
+    ];
+    const REGIONS = [
+      { name: "Marches du Nord", ids: [0, 1, 2, 3] },
+      { name: "Terres du Milieu", ids: [4, 5, 6, 7] },
+      { name: "Marches du Sud", ids: [8, 9, 10, 11] }
+    ];
+    const STARTING_ARMIES = [0, 5, 6, 11, 1, 2, 4, 9, 3, 7, 8, 10];
+    const SEEDS = [
+      { name: "Val-des-Pins", x: 180, y: 145 }, { name: "Froidval", x: 390, y: 125 },
+      { name: "Cornebrume", x: 615, y: 137 }, { name: "Hautes-Tours", x: 825, y: 166 },
+      { name: "Bois-d'Argent", x: 145, y: 310 }, { name: "Roche-Noire", x: 380, y: 285 },
+      { name: "Couronne", x: 625, y: 300 }, { name: "Val-Cendré", x: 853, y: 323 },
+      { name: "Belle-Rive", x: 180, y: 475 }, { name: "Montfaucon", x: 405, y: 490 },
+      { name: "Clairval", x: 635, y: 485 }, { name: "Port-aux-Loups", x: 824, y: 465 }
+    ];
+    const EDGES = [
+      [0,1],[1,2],[2,3],[4,5],[5,6],[6,7],[8,9],[9,10],[10,11],
+      [0,4],[1,5],[2,6],[3,7],[4,8],[5,9],[6,10],[7,11],
+      [1,4],[1,6],[2,5],[2,7],[5,8],[5,10],[6,9],[6,11]
+    ];
+    const $ = id => document.getElementById(id);
+    let territories, turnIndex, phase, selected, reinforcements, year, gameOver, logs;
+
+    function freshGame() {
+      territories = SEEDS.map((place, id) => ({
+        ...place, id, owner: STARTING_ARMIES.indexOf(id) < 4 ? "player" :
+          STARTING_ARMIES.indexOf(id) < 8 ? "north" : "south",
+        armies: 2
+      }));
+      turnIndex = 0; phase = "reinforce"; selected = null; year = 1; gameOver = false; logs = [];
+      $("result").close();
+      addLog("Les trois maisons revendiquent la couronne. Votre conseil se réunit.");
+      startTurn();
+    }
+    function faction(id) { return FACTIONS.find(f => f.id === id); }
+    function neighbors(id) {
+      return EDGES.reduce((list, edge) => {
+        if (edge[0] === id) list.push(edge[1]);
+        if (edge[1] === id) list.push(edge[0]);
+        return list;
+      }, []);
+    }
+    function regionBonus(owner) {
+      return REGIONS.reduce((total, region) =>
+        total + (region.ids.every(id => territories[id].owner === owner) ? 2 : 0), 0);
+    }
+    function ownedCount(owner) { return territories.filter(t => t.owner === owner).length; }
+    function startTurn() {
+      if (gameOver) return;
+      const current = FACTIONS[turnIndex];
+      if (ownedCount(current.id) === 0) { nextTurn(); return; }
+      selected = null;
+      if (current.human) {
+        phase = "reinforce";
+        reinforcements = Math.max(3, Math.floor(ownedCount("player") / 3)) + regionBonus("player");
+        addLog(`Votre tour commence : ${reinforcements} renforts arrivent aux frontières.`);
+        render();
+      } else {
+        phase = "ai";
+        render();
+        window.setTimeout(() => playAI(current.id), 550);
+      }
+    }
+    function addLog(message) {
+      logs.unshift(message);
+      logs = logs.slice(0, 24);
+      if ($("log")) $("log").innerHTML = logs.map((entry, i) => `<li${i ? "" : ' aria-current="true"'}>${escapeHTML(entry)}</li>`).join("");
+    }
+    function escapeHTML(text) {
+      return text.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+    function render() {
+      const current = FACTIONS[turnIndex];
+      const routes = $("routes");
+      routes.innerHTML = EDGES.map(([a,b]) => {
+        const from = territories[a], to = territories[b];
+        const isSelected = selected === a || selected === b;
+        const sameOwner = from.owner === to.owner;
+        const active = isSelected && (phase === "attack" || phase === "move") && sameOwner;
+        return `<line class="route${active ? " active" : ""}" x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}"/>`;
+      }).join("");
+      $("territories").innerHTML = territories.map(t => {
+        const owner = faction(t.owner);
+        const target = selected !== null && neighbors(selected).includes(t.id) &&
+          (phase === "reinforce" ? t.owner === "player" : phase === "attack" ? t.owner !== "player" : phase === "move" ? t.owner === "player" : false);
+        return `<g class="territory${selected === t.id ? " selected" : ""}${target ? " target" : ""}" tabindex="0" role="button" aria-label="${escapeHTML(t.name)}, ${owner.name}, ${t.armies} soldats" data-id="${t.id}">
+          <circle cx="${t.x}" cy="${t.y}" r="22" fill="${owner.color}"/>
+          <text x="${t.x}" y="${t.y + 5}">${t.armies}</text>
+          <text class="name" x="${t.x}" y="${t.y + 43}">${escapeHTML(t.name)}</text>
+        </g>`;
+      }).join("");
+      $("territories").querySelectorAll(".territory").forEach(node => {
+        node.addEventListener("click", () => selectTerritory(Number(node.dataset.id)));
+        node.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectTerritory(Number(node.dataset.id)); }
+        });
+      });
+      $("legend").innerHTML = FACTIONS.map(f => `<div class="legend-item"><span class="swatch" style="background:${f.color}"></span>${f.name} · ${ownedCount(f.id)} terres</div>`).join("");
+      $("year").textContent = `AN ${["I","II","III","IV","V","VI","VII","VIII","IX","X"][Math.min(year - 1, 9)]}`;
+      $("turnTitle").textContent = current.human ? "Votre Couronne" : current.name;
+      $("turnTitle").style.color = current.color;
+      $("turnSub").textContent = gameOver ? "La guerre est achevée." : phaseText();
+      $("reinforcements").textContent = reinforcements || 0;
+      $("advance").disabled = gameOver || !current.human;
+      $("advance").textContent = phase === "reinforce" ? `Déployer les renforts (${reinforcements})` :
+        phase === "attack" ? "Passer aux déplacements" : phase === "move" ? "Terminer le tour" : "Les seigneurs délibèrent…";
+      $("phase").textContent = phase === "reinforce" ? "Phase I · Renforts" :
+        phase === "attack" ? "Phase II · Conquête" : phase === "move" ? "Phase III · Déplacement" :
+        phase === "ai" ? "Les rivaux jouent" : "Le royaume est en paix";
+      $("hint").textContent = phase === "reinforce" ? "Sélectionnez vos terres pour y placer les renforts." :
+        phase === "attack" ? "Choisissez une terre voisine ennemie pour lancer l'assaut." :
+        phase === "move" ? "Choisissez une terre alliée voisine pour déplacer des hommes." :
+        phase === "ai" ? `${current.name} rassemble ses bannières…` : "La bataille pour la couronne commence.";
+      $("scoreboard").innerHTML = FACTIONS.map(f => `<div class="status-line"><span><span class="swatch" style="display:inline-block;background:${f.color};vertical-align:-1px;margin-right:7px"></span>${f.name}</span><strong>${ownedCount(f.id)} / 12</strong></div>`).join("");
+      $("log").innerHTML = logs.map((entry, i) => `<li${i ? "" : ' aria-current="true"'}>${escapeHTML(entry)}</li>`).join("");
+    }
+    function phaseText() {
+      if (phase === "reinforce") return "Placez vos troupes, puis choisissez votre prochaine manœuvre.";
+      if (phase === "attack") return "Vos armées sont prêtes. Chaque assaut affaiblit l'armée attaquante.";
+      if (phase === "move") return "Regroupez une fois vos troupes sur une terre voisine.";
+      return "À vous de jouer.";
+    }
+    function showToast(message) {
+      const toast = $("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+    function selectTerritory(id) {
+      if (gameOver || !faction(FACTIONS[turnIndex].id).human) return;
+      const clicked = territories[id];
+      if (phase === "reinforce") {
+        if (clicked.owner !== "player") return showToast("Les renforts ne peuvent arriver que sur vos terres.");
+        if (reinforcements < 1) return showToast("Tous les renforts ont été déployés.");
+        clicked.armies++; reinforcements--;
+        render();
+        return;
+      }
+      if (phase === "attack") {
+        if (selected === null) {
+          if (clicked.owner === "player" && clicked.armies > 1 && neighbors(id).some(n => territories[n].owner !== "player")) {
+            selected = id; render();
+          } else showToast("Choisissez une terre frontalière avec au moins deux soldats.");
+          return;
+        }
+        if (selected === id) { selected = null; render(); return; }
+        if (clicked.owner !== "player" && neighbors(selected).includes(id)) attack(selected, id);
+        else if (clicked.owner === "player") { selected = clicked.armies > 1 && neighbors(id).some(n => territories[n].owner !== "player") ? id : null; render(); }
+        else showToast("Cette terre n'est pas voisine de votre armée.");
+        return;
+      }
+      if (phase === "move") {
+        if (selected === null && clicked.owner === "player" && clicked.armies > 1) { selected = id; render(); return; }
+        if (selected !== null && selected !== id && clicked.owner === "player" && neighbors(selected).includes(id)) {
+          const moved = Math.floor((territories[selected].armies - 1) / 2);
+          if (moved < 1) return showToast("Il faut au moins trois soldats pour déplacer une troupe.");
+          territories[selected].armies -= moved;
+          clicked.armies += moved;
+          addLog(`Vos troupes marchent de ${territories[selected].name} à ${clicked.name}.`);
+          selected = null; render();
+        } else if (selected === id) { selected = null; render(); }
+        else showToast("Le déplacement doit relier deux de vos terres voisines.");
+      }
+    }
+    function attack(fromId, toId) {
+      const attacker = territories[fromId], defender = territories[toId];
+      if (attacker.armies < 2) { selected = null; render(); return showToast("Votre armée doit garder au moins un soldat."); }
+      const attackRoll = Math.ceil(Math.random() * 6) + Math.min(3, Math.floor((attacker.armies - 1) / 3));
+      const defendRoll = Math.ceil(Math.random() * 6) + Math.min(2, Math.floor((defender.armies - 1) / 2));
+      attacker.armies--;
+      const won = attackRoll > defendRoll;
+      if (won) {
+        defender.armies--;
+        if (defender.armies === 0) {
+          const oldOwner = defender.owner;
+          defender.owner = attacker.owner;
+          defender.armies = 1;
+          addLog(`Victoire ! ${defender.name} tombe aux mains de votre maison.`);
+          if (ownedCount(oldOwner) === 0) addLog(`${faction(oldOwner).name} est chassée du royaume.`);
+          checkVictory();
+        } else addLog(`Assaut réussi sur ${defender.name} : un défenseur est tombé.`);
+      } else {
+        addLog(`Vos hommes sont repoussés devant ${defender.name}.`);
+      }
+      selected = null; render();
+    }
+    function checkVictory() {
+      for (const f of FACTIONS) {
+        if (ownedCount(f.id) === territories.length) {
+          gameOver = true; render();
+          $("resultCrest").textContent = f.crest;
+          $("resultTitle").textContent = f.human ? "Le royaume est unifié" : "La couronne est perdue";
+          $("resultText").textContent = f.human ?
+            `Après ${year} année${year > 1 ? "s" : ""} de guerre, les douze terres prêtent serment à votre maison. Une nouvelle ère commence.` :
+            `${f.name} a soumis toutes les terres. Votre chronique s'achève ici.`;
+          $("result").showModal();
+          return true;
+        }
+      }
+      return false;
+    }
+    function advance() {
+      if (gameOver || !FACTIONS[turnIndex].human) return;
+      if (phase === "reinforce") {
+        if (reinforcements > 0) showToast(`Il reste ${reinforcements} renfort${reinforcements > 1 ? "s" : ""} à déployer.`);
+        else { phase = "attack"; selected = null; render(); }
+      } else if (phase === "attack") { phase = "move"; selected = null; render(); }
+      else if (phase === "move") nextTurn();
+    }
+    function nextTurn() {
+      selected = null;
+      turnIndex = (turnIndex + 1) % FACTIONS.length;
+      if (turnIndex === 0) year++;
+      startTurn();
+    }
+    function playAI(owner) {
+      if (gameOver || FACTIONS[turnIndex].id !== owner) return;
+      const bonus = Math.max(3, Math.floor(ownedCount(owner) / 3)) + regionBonus(owner);
+      const holdings = territories.filter(t => t.owner === owner);
+      const frontier = holdings.filter(t => neighbors(t.id).some(id => territories[id].owner !== owner));
+      for (let i = 0; i < bonus; i++) {
+        const target = frontier.slice().sort((a,b) => b.armies - a.armies)[i % Math.max(frontier.length,1)];
+        (target || holdings[i % holdings.length]).armies++;
+      }
+      let attacks = 0;
+      while (attacks < 3 && !gameOver) {
+        const candidates = territories.filter(t => t.owner === owner && t.armies > 2)
+          .flatMap(t => neighbors(t.id).filter(id => territories[id].owner !== owner)
+            .map(id => ({ from: t, to: territories[id] })))
+          .filter(pair => pair.from.armies >= pair.to.armies);
+        if (!candidates.length) break;
+        candidates.sort((a,b) => (b.from.armies - b.to.armies) - (a.from.armies - a.to.armies));
+        attack(candidates[0].from.id, candidates[0].to.id);
+        attacks++;
+      }
+      if (gameOver) return;
+      selected = null;
+      render();
+      window.setTimeout(nextTurn, 600);
+    }
+    $("advance").addEventListener("click", advance);
+    $("newGame").addEventListener("click", freshGame);
+    $("playAgain").addEventListener("click", freshGame);
+    freshGame();
+  </script>
+</body>
+</html>
